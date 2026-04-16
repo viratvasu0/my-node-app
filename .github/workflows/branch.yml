@@ -1,0 +1,53 @@
+name: Create Branch
+
+on:
+  workflow_dispatch:
+    inputs:
+      new_branch:
+        description: "New branch name (e.g. release/v1.0.0)"
+        required: true
+      source_branch:
+        description: "Source branch to copy from"
+        required: true
+        default: "main"
+
+permissions:
+  contents: write   # REQUIRED to push branch
+
+jobs:
+  create-branch:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
+      - name: Fetch all branches
+        run: git fetch origin
+
+      - name: Check if branch already exists
+        run: |
+          BRANCH=${{ github.event.inputs.new_branch }}
+          if git ls-remote --exit-code --heads origin "$BRANCH"; then
+            echo "Branch already exists!"
+            exit 1
+          fi
+
+      - name: Create new branch from source
+        run: |
+          SOURCE=${{ github.event.inputs.source_branch }}
+          NEW_BRANCH=${{ github.event.inputs.new_branch }}
+
+          git checkout origin/$SOURCE
+          git checkout -b $NEW_BRANCH
+
+      - name: Push new branch
+        run: |
+          git push origin ${{ github.event.inputs.new_branch }}
