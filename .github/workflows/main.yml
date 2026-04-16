@@ -1,0 +1,51 @@
+name: Create Git Tag
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Tag name (e.g. v1.0.0)"
+        required: true
+      target_branch:
+        description: "Branch to tag from"
+        required: true
+        default: "main"
+
+permissions:
+  contents: write   # REQUIRED to create tags
+
+jobs:
+  create-tag:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository (full history)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # important for tags
+
+      - name: Checkout target branch
+        run: |
+          git checkout ${{ github.event.inputs.target_branch }}
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@github.com"
+
+      - name: Create tag on exact commit
+        run: |
+          TAG=${{ github.event.inputs.tag_name }}
+
+          # Check if tag already exists
+          if git rev-parse "$TAG" >/dev/null 2>&1; then
+            echo "Tag already exists!"
+            exit 1
+          fi
+
+          # Create annotated tag
+          git tag -a "$TAG" -m "Release $TAG"
+
+      - name: Push tag
+        run: |
+          git push origin ${{ github.event.inputs.tag_name }}
